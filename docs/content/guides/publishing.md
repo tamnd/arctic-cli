@@ -31,10 +31,10 @@ run and confirm the range and the row counts before you spend the bandwidth:
 arctic publish --from 2024-01 --to 2024-03
 ```
 
-Add `--commit` to actually upload:
+To upload, add `--commit` and name the dataset with `--repo`:
 
 ```bash
-arctic publish --from 2024-01 --to 2024-03 --commit
+arctic publish --from 2024-01 --to 2024-03 --repo your-name/reddit-archive --commit
 ```
 
 ## The month range and types
@@ -43,13 +43,14 @@ arctic publish --from 2024-01 --to 2024-03 --commit
 same as `pull`. `--type` narrows to `comments`, `submissions`, or `both`:
 
 ```bash
-arctic publish --from 2024-01 --to 2024-06 --type submissions --commit
+arctic publish --from 2024-01 --to 2024-06 --type submissions --repo your-name/reddit-archive --commit
 ```
 
 ## The dataset repo
 
-By default `publish` uploads to arctic's default dataset repo. Point it at your
-own with `--repo`, and create it as private with `--private`:
+`--repo` names the dataset to upload to, as `owner/name`. There is no default, so
+`--commit` without it exits with a usage error. The dataset is created if it does
+not exist yet; add `--private` to create it as private:
 
 ```bash
 arctic publish --from 2024-01 --to 2024-03 --repo your-name/reddit-archive --commit
@@ -70,7 +71,7 @@ over. A simple supervisor loop:
 
 ```bash
 export HF_TOKEN=hf_...
-until arctic publish --from 2024-01 --to 2024-12 --commit; do
+until arctic publish --from 2024-01 --to 2024-12 --repo your-name/reddit-archive --commit; do
   [ $? -eq 75 ] || break    # only retry on a stalled commit
   echo "commit stalled, resuming"
 done
@@ -84,7 +85,7 @@ to leave the local shards in place, which is what you want if you also intend to
 query them locally:
 
 ```bash
-arctic publish --from 2024-01 --to 2024-03 --commit --keep
+arctic publish --from 2024-01 --to 2024-03 --repo your-name/reddit-archive --commit --keep
 ```
 
 ## Sizing the run
@@ -99,7 +100,7 @@ the caps with `--workers` and pick the engine with `--engine go` or
 | Code | Meaning for `publish` |
 |---|---|
 | `0` | The range processed and (with `--commit`) uploaded |
-| `2` | Usage error, including `--commit` without `HF_TOKEN` |
+| `2` | Usage error, including `--commit` without `--repo` or `HF_TOKEN` |
 | `3` | No data: no month in the range was published in the catalog |
 | `5` | Blocked: a source rate-limited or refused |
 | `75` | A commit stalled; restart to resume from the ledger |

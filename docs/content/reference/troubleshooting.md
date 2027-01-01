@@ -37,8 +37,8 @@ from a source. The message on stderr says what. Re-running after fixing the caus
 
 The command was invoked wrong: an unknown `--output` format, an unknown
 `--engine`, `--engine duckdb` on a pure-Go binary, a bad `--kind`, a `--to` month
-before `--from`, an unparseable date, or `--commit` with no `HF_TOKEN`. The
-message names the offending flag. Fix the invocation and re-run.
+before `--from`, an unparseable date, or `--commit` with no `--repo` or no
+`HF_TOKEN`. The message names the offending flag. Fix the invocation and re-run.
 
 ### 3, no data
 

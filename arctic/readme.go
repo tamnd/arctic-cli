@@ -12,6 +12,7 @@ import (
 // readmeData holds the template variables for the dataset card.
 type readmeData struct {
 	FirstMonth  string
+	Repo        string // dataset id used in the examples and links
 	LatestMonth string
 
 	CommentMonths    int
@@ -32,14 +33,21 @@ type readmeData struct {
 	GeneratedAt string
 }
 
+// exampleHFRepo stands in for the dataset id in a card rendered without one,
+// which is what a dry run without a repo does.
+const exampleHFRepo = "your-name/reddit-archive"
+
 // GenerateREADME builds the dataset card for the published Hugging Face repo. It
 // renders the YAML front matter the hub indexes on, a per-year breakdown, the
 // full monthly ledger table, usage examples, and the static dataset card. rows
 // is the stats ledger; an empty ledger still produces a valid card so the README
 // exists from the first commit.
 func GenerateREADME(cfg Config, rows []StatsRow) string {
-	_ = cfg // the card pins the canonical open-index/arctic repo in its examples.
 	data := buildReadmeData(rows)
+	data.Repo = cfg.HFRepo
+	if data.Repo == "" {
+		data.Repo = exampleHFRepo
+	}
 	tmpl, err := template.New("readme").Parse(readmeTmpl)
 	if err != nil {
 		// The template is a compile-time constant; a parse error is a programmer
@@ -344,7 +352,7 @@ DuckDB reads Parquet directly from Hugging Face - no download step needed.
 ` + "```sql" + `
 -- Top 20 subreddits by comment volume (all time)
 SELECT subreddit, count(*) AS comments
-FROM read_parquet('hf://datasets/open-index/arctic/data/comments/**/*.parquet')
+FROM read_parquet('hf://datasets/{{.Repo}}/data/comments/**/*.parquet')
 GROUP BY subreddit
 ORDER BY comments DESC
 LIMIT 20;
@@ -356,7 +364,7 @@ SELECT
     strftime(created_at, '%Y-%m') AS month,
     count(*) AS submissions,
     sum(num_comments) AS total_comments
-FROM read_parquet('hf://datasets/open-index/arctic/data/submissions/2023/**/*.parquet')
+FROM read_parquet('hf://datasets/{{.Repo}}/data/submissions/2023/**/*.parquet')
 GROUP BY month
 ORDER BY month;
 ` + "```" + `
@@ -364,7 +372,7 @@ ORDER BY month;
 ` + "```sql" + `
 -- Most active authors across all comments
 SELECT author, count(*) AS comments, avg(score) AS avg_score
-FROM read_parquet('hf://datasets/open-index/arctic/data/comments/**/*.parquet')
+FROM read_parquet('hf://datasets/{{.Repo}}/data/comments/**/*.parquet')
 WHERE author != '[deleted]'
 GROUP BY author
 ORDER BY comments DESC
@@ -377,7 +385,7 @@ SELECT
     extract(year FROM created_at) AS year,
     avg(body_length) AS avg_length,
     count(*) AS comments
-FROM read_parquet('hf://datasets/open-index/arctic/data/comments/**/*.parquet')
+FROM read_parquet('hf://datasets/{{.Repo}}/data/comments/**/*.parquet')
 GROUP BY year
 ORDER BY year;
 ` + "```" + `
@@ -387,7 +395,7 @@ ORDER BY year;
 SELECT
     regexp_extract(url, 'https?://([^/]+)', 1) AS domain,
     count(*) AS posts
-FROM read_parquet('hf://datasets/open-index/arctic/data/submissions/**/*.parquet')
+FROM read_parquet('hf://datasets/{{.Repo}}/data/submissions/**/*.parquet')
 WHERE url IS NOT NULL AND url != ''
 GROUP BY domain
 ORDER BY posts DESC
@@ -400,13 +408,13 @@ LIMIT 20;
 from datasets import load_dataset
 
 # Stream all comments without downloading everything
-comments = load_dataset("open-index/arctic", "comments", split="train", streaming=True)
+comments = load_dataset("{{.Repo}}", "comments", split="train", streaming=True)
 for item in comments:
     print(item["author"], item["subreddit"], item["body"][:80])
 
 # Load submissions for a specific year
 subs = load_dataset(
-    "open-index/arctic", "submissions",
+    "{{.Repo}}", "submissions",
     data_files="data/submissions/2023/**/*.parquet",
     split="train",
 )
@@ -420,7 +428,7 @@ from huggingface_hub import snapshot_download
 
 # Download only 2023 comments
 snapshot_download(
-    "open-index/arctic",
+    "{{.Repo}}",
     repo_type="dataset",
     local_dir="./arctic/",
     allow_patterns="data/comments/2023/**/*",
@@ -433,7 +441,7 @@ For faster downloads, install ` + "`pip install huggingface_hub[hf_transfer]`" +
 
 ` + "```bash" + `
 # Download a single month of submissions
-huggingface-cli download open-index/arctic \
+huggingface-cli download {{.Repo}} \
     --include "data/submissions/2024/01/*" \
     --repo-type dataset --local-dir ./arctic/
 ` + "```" + `
@@ -459,7 +467,7 @@ Query per-month stats directly:
 
 ` + "```sql" + `
 SELECT year, month, type, shards, count, size_bytes
-FROM read_csv_auto('hf://datasets/open-index/arctic/stats.csv')
+FROM read_csv_auto('hf://datasets/{{.Repo}}/stats.csv')
 ORDER BY year, month, type;
 ` + "```" + `
 
@@ -582,10 +590,10 @@ You can also load specific years or months with ` + "`data_files`" + `:
 
 ` + "```python" + `
 # Load just January 2020 comments
-ds = load_dataset("open-index/arctic", data_files="data/comments/2020/01/*.parquet", split="train")
+ds = load_dataset("{{.Repo}}", data_files="data/comments/2020/01/*.parquet", split="train")
 
 # Load all 2023 submissions
-ds = load_dataset("open-index/arctic", data_files="data/submissions/2023/**/*.parquet", split="train")
+ds = load_dataset("{{.Repo}}", data_files="data/submissions/2023/**/*.parquet", split="train")
 ` + "```" + `
 
 ## Dataset creation
@@ -621,7 +629,7 @@ No filtering, deduplication, or content changes. The data matches the Arctic Shi
 
 Usernames and user-generated text are included as they appeared publicly on Reddit. Deleted accounts show as ` + "`[deleted]`" + `, deleted content as ` + "`[removed]`" + `.
 
-No PII scrubbing has been done. At this scale, the dataset almost certainly contains personal information that people posted publicly. If you find something that should be removed, open a discussion on the [Community tab](https://huggingface.co/datasets/open-index/arctic/discussions).
+No PII scrubbing has been done. At this scale, the dataset almost certainly contains personal information that people posted publicly. If you find something that should be removed, open a discussion on the [Community tab](https://huggingface.co/datasets/{{.Repo}}/discussions).
 
 ## Considerations for using the data
 
@@ -657,7 +665,7 @@ All the data here comes from [Arctic Shift](https://github.com/ArthurHeitmann/ar
 
 ### Contact
 
-Questions, feedback, or issues - open a discussion on the [Community tab](https://huggingface.co/datasets/open-index/arctic/discussions).
+Questions, feedback, or issues - open a discussion on the [Community tab](https://huggingface.co/datasets/{{.Repo}}/discussions).
 
 *Last updated: {{.GeneratedAt}}*
 `

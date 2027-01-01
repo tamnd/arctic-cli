@@ -30,7 +30,8 @@ type Config struct {
 	WorkDir string
 	// RepoRoot stages the Hugging Face dataset repo during a publish.
 	RepoRoot string
-	// HFRepo is the Hugging Face dataset id to publish to.
+	// HFRepo is the Hugging Face dataset id to publish to. It has no default: an
+	// upload creates the dataset if it is missing, so the caller has to name it.
 	HFRepo string
 
 	// Engine selects the conversion backend.
@@ -78,7 +79,6 @@ const (
 	EnvMaxDecodes     = "ARCTIC_MAX_DECODES"
 	EnvEngine         = "ARCTIC_ENGINE"
 	EnvHFToken        = "HF_TOKEN"
-	DefaultHFRepo     = "open-index/arctic"
 	DefaultChunkLines = 500000
 	// DefaultCommitEveryShards keeps a big month landing every few shards
 	// instead of one commit at the end, so progress is visible and resumable.
@@ -115,7 +115,6 @@ func DefaultConfig() Config {
 		RawDir:            envOr(EnvRawDir, filepath.Join(data, "raw")),
 		WorkDir:           envOr(EnvWorkDir, filepath.Join(data, "work")),
 		RepoRoot:          envOr(EnvRepoRoot, filepath.Join(data, "repo")),
-		HFRepo:            DefaultHFRepo,
 		Engine:            DefaultEngine(),
 		ChunkLines:        DefaultChunkLines,
 		CommitEveryShards: DefaultCommitEveryShards,

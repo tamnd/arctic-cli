@@ -161,15 +161,16 @@ Go `text/template` per record with `--template`.
 
 `publish` runs the bulk pipeline over a month range and uploads the Parquet
 shards to a Hugging Face dataset. Without `--commit` it does everything except
-the upload, which is the way to rehearse a run. The token comes from `HF_TOKEN`.
+the upload, which is the way to rehearse a run. With it, `--repo` names the
+dataset to upload to and the token comes from `HF_TOKEN`.
 A stalled commit exits with code 75 so a supervisor can restart the command and
 resume from the last committed month, which is recorded in a `stats.csv` ledger
 in the dataset.
 
 ```sh
 export HF_TOKEN=hf_...
-arctic publish --from 2024-01 --to 2024-03            # dry run
-arctic publish --from 2024-01 --to 2024-03 --commit   # upload
+arctic publish --from 2024-01 --to 2024-03   # dry run
+arctic publish --from 2024-01 --to 2024-03 --repo your-name/reddit-archive --commit   # upload
 ```
 
 ## Exit codes

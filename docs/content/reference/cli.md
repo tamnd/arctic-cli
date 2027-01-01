@@ -205,13 +205,13 @@ from the `stats.csv` ledger.
 | `--from` | catalog start | First month (`YYYY-MM`) |
 | `--to` | catalog end | Last month (`YYYY-MM`) |
 | `--type` | `both` | `comments`, `submissions`, or `both` |
-| `--repo` | default dataset | Hugging Face dataset repo |
+| `--repo` | none | Hugging Face dataset repo (`owner/name`), required with `--commit` |
 | `--commit` | off | Upload (default is a dry run) |
 | `--private` | off | Create the dataset repo as private |
 | `--keep` | off | Keep local Parquet after a successful commit |
 
 ```bash
-arctic publish --from 2024-01 --to 2024-03 --commit
+arctic publish --from 2024-01 --to 2024-03 --repo your-name/reddit-archive --commit
 ```
 
 ## info

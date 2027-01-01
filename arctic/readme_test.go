@@ -54,3 +54,23 @@ func indexOf(s, sub string) int {
 	}
 	return -1
 }
+
+func TestGenerateREADMERepo(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.HFRepo = "someone/archive"
+	out := GenerateREADME(cfg, nil)
+	for _, w := range []string{
+		"hf://datasets/someone/archive/data/comments/",
+		`load_dataset("someone/archive", "comments"`,
+		"https://huggingface.co/datasets/someone/archive/discussions",
+	} {
+		if !contains(out, w) {
+			t.Errorf("card does not use the configured repo: missing %q", w)
+		}
+	}
+
+	cfg.HFRepo = ""
+	if out := GenerateREADME(cfg, nil); !contains(out, "hf://datasets/"+exampleHFRepo+"/data/") {
+		t.Errorf("card without a repo should use %s in its examples", exampleHFRepo)
+	}
+}
