@@ -20,6 +20,10 @@ import (
 // (EX_TEMPFAIL).
 var ErrCommitStall = errors.New("arctic: commit stall, no forward progress within max-commit-stall")
 
+// ErrNoHFRepo is returned when a publish is asked to commit without a dataset
+// to commit to.
+var ErrNoHFRepo = errors.New("arctic: no Hugging Face dataset repo to commit to")
+
 // PublishOptions configures a publish run.
 type PublishOptions struct {
 	From     Month
@@ -37,6 +41,9 @@ type PublishOptions struct {
 func Publish(ctx context.Context, cfg Config, opts PublishOptions, cb func(string)) error {
 	if cb == nil {
 		cb = func(string) {}
+	}
+	if opts.HFCommit && cfg.HFRepo == "" {
+		return ErrNoHFRepo
 	}
 	if len(opts.Types) == 0 {
 		opts.Types = []Type{TypeComments, TypeSubmissions}
